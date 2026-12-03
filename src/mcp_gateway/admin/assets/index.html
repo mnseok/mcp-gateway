@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCP Gateway · 서버 관리</title><link rel="icon" type="image/svg+xml" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/admin.css"><script defer src="/assets/admin.js"></script></head>
+<body>
+<header class="top"><div class="brand"><img class="mark" src="/assets/favicon.svg" alt="" width="36" height="36"><div><strong>MCP Gateway</strong><small>Local management</small></div></div><div class="top-actions"><span class="local">관리 화면</span><button id="theme-toggle" type="button" aria-label="다크 모드로 전환">다크 모드</button></div></header>
+<main>
+<div class="pagehead"><div><p class="eyebrow">WORKSPACE / MCP</p><h1>서버 관리</h1><p class="muted">MCP 서버와 연결 계정을 한곳에서 관리합니다.</p></div><button id="add-server" class="primary">+ 서버 추가</button></div>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<div class="layout">
+<aside class="panel"><div class="sectionhead"><h2>서버</h2><span id="server-count" class="muted"></span></div><label class="sr" for="filter">서버 검색</label><input id="filter" placeholder="서버 검색" autocomplete="off"><nav id="servers" aria-label="등록된 서버"></nav></aside>
+<section class="panel detail" id="detail" aria-label="서버 상세"><div class="empty"><h2>서버를 선택하세요</h2><p class="muted">새 서버를 등록하거나 왼쪽 목록에서 선택합니다.</p></div></section>
+</div>
+</main>
+<dialog id="dialog"><form id="form"><div class="dialoghead"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="닫기">×</button></div><div id="fields"></div><p id="form-error" role="alert"></p><div class="actions"><button type="button" id="cancel">취소</button><button class="primary" id="submit" type="submit">저장</button></div></form></dialog>
+</body></html>

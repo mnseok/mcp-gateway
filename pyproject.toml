@@ -1,0 +1,14 @@
+[project]
+name = "local-mcp-gateway"
+version = "0.2.0"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "cryptography>=50.0.2",
+    "fastmcp[code-mode]==4.2.6",
+    "py-key-value-aio>=0.5.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

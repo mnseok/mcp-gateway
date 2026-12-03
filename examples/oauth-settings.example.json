@@ -1,0 +1,6 @@
+{
+  "issuer": "https://identity.example.invalid/",
+  "public_origin": "https://gateway.example.invalid",
+  "owner_sub": "replace-with-your-user-subject",
+  "jwks_uri": "https://identity.example.invalid/.well-known/jwks.json"
+}

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Releases are immutable Git snapshots. State and credentials stay outside them.
+repo="$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel)"
+root="${MCP_GATEWAY_DEPLOY_ROOT:-$HOME/.local/share/mcp-gateway-deploy}"
+python="${MCP_GATEWAY_PYTHON:-$HOME/.venvs/local-mcp-gateway/bin/python}"
+mkdir -p "$root/releases"
+exec 9>"$root/deploy.lock"
+flock -n 9 || { echo 'Another deployment is running.' >&2; exit 1; }
+
+if [[ "${1:-}" == "--bootstrap" ]]; then
+  # One-time migration of the already-running checkout; later runs use deploy.
+  [[ ! -e "$root/current" && ! -L "$root/current" ]] || { echo 'Already bootstrapped.' >&2; exit 1; }
+  revision="$(git -C "$repo" rev-parse HEAD)"
+elif [[ $# -eq 0 ]]; then
+  git -C "$repo" fetch origin refs/heads/deploy:refs/remotes/origin/deploy
+  revision="$(git -C "$repo" rev-parse refs/remotes/origin/deploy)"
+  if [[ -L "$root/current" ]]; then
+    current="$(basename "$(readlink -f "$root/current")")"
+    git -C "$repo" merge-base --is-ancestor "$current" "$revision" || {
+      echo 'deploy branch is older than or diverges from the running release; refusing deployment.' >&2; exit 1;
+    }
+  fi
+else
+  echo 'Usage: scripts/deploy [--bootstrap]' >&2; exit 2
+fi
+release="$root/releases/$revision"
+if [[ ! -f "$release/.ready" ]]; then
+  [[ ! -e "$release" ]] || { echo "Incomplete release exists: $release" >&2; exit 1; }
+  mkdir "$release"
+  git -C "$repo" archive "$revision" | tar -x -C "$release"
+  (cd "$release" && uv sync --locked --python "$python")
+  (cd "$release" && PYTHONPATH="$release/src" "$release/.venv/bin/python" -m pytest -q)
+  touch "$release/.ready"
+fi
+if [[ "${1:-}" == "--bootstrap" ]]; then
+  ln -s "$release" "$root/current"
+  echo "Prepared initial release $revision at $root/current."
+  exit 0
+fi
+previous="$(readlink -f "$root/current")"
+[[ -d "$previous" && -f "$previous/.ready" ]] || { echo 'No validated current release; run --bootstrap first.' >&2; exit 1; }
+ln -s "$release" "$root/current.next"
+mv -Tf "$root/current.next" "$root/current"
+if systemctl --user restart gateway-runtime.service gateway-admin.service &&
+   systemctl --user is-active --quiet gateway-runtime.service &&
+   systemctl --user is-active --quiet gateway-admin.service &&
+   "$release/.venv/bin/python" -c 'import socket,time
+for port in (8768,8767):
+    for attempt in range(30):
+        try:
+            with socket.create_connection(("127.0.0.1",port),timeout=1): pass
+            break
+        except OSError:
+            if attempt == 29: raise
+            time.sleep(1)'; then
+  echo "Deployed $revision"
+else
+  echo 'Service restart failed; restoring previous release.' >&2
+  ln -s "$previous" "$root/current.next"
+  mv -Tf "$root/current.next" "$root/current"
+  systemctl --user restart gateway-runtime.service gateway-admin.service || true
+  exit 1
+fi

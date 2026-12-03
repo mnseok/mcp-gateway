@@ -1,0 +1,10 @@
+{
+  "create": {"name":"Example A","url":"https://a.example.invalid/mcp","enabled":false},
+  "other": {"name":"Example B","url":"https://b.example.invalid/mcp","enabled":true},
+  "edit": {"name":"Renamed A","url":"https://a.example.invalid/v2/mcp","enabled":true},
+  "invalid_urls":["", "stdio://local", "ftp://a.example.invalid/mcp", "https://", "https://user:secret@a.example.invalid/mcp", "https://a.example.invalid/mcp?token=secret", "https://a.example.invalid/mcp#fragment", "http://a.example.invalid/mcp", "https://a.example.invalid:99999/mcp", "https://a.example.invalid/space here"],
+  "child": {"id":"c-a", "display_name":"A connection", "auth_method":"none", "status":"fixture"},
+  "other_child": {"id":"c-b", "display_name":"B connection", "auth_method":"none", "status":"fixture"},
+  "tool": {"name":"read", "schema":{"name":"read","inputSchema":{"type":"object","properties":{}}}},
+  "expected": {"tables":["connections","servers","tools"],"counts_after_create":[2,0,0],"counts_after_cascade":[1,1,1],"counts_after_rollback":[2,2,2],"default_enabled":false,"enabled_after_disable":["Example B"],"schema_version":1}
+}
